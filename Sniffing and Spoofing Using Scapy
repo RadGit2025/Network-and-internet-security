@@ -1,0 +1,46 @@
+# Lab Report 03: Sniffing and Spoofing Using Scapy
+
+## Course Information
+- **Course Code:** CySE 227/228
+- **Course Title:** Network and Internet Security
+- **Lab Number:** 03
+- **Lab Title:** Sniffing and Spoofing Using Scapy
+
+## Objective
+The objective of this lab is to understand packet crafting, packet sending, and packet sniffing using the Scapy library in Python.
+
+In this experiment, we create an IP/UDP packet, send it from one machine to another, and capture the incoming packet using Scapy.
+
+## Tools and Technologies
+- Kali Linux
+- Python 3
+- Scapy
+- VirtualBox
+- UDP Protocol
+- tcpdump
+
+## Lab Tasks
+1. Installing and configuring Scapy.
+2. Creating a UDP packet using Python.
+3. Sending packets using the Scapy `send()` function.
+4. Capturing network packets using the `sniff()` function.
+5. Extracting source IP, source port, and payload data.
+6. Verifying packet transmission using tcpdump.
+
+## Files Included
+- `Lab_Report_03_Sniffing_and_Spoofing.pdf` – Complete lab report.
+- `sendDataScapy.py` – Sender-side Python script.
+- `receiveDataScapy.py` – Receiver-side Python script.
+
+## Expected Output
+```text
+sender: 192.168.56.101, Port: 53
+Data: b'welcome'
+```
+
+## Result
+Successfully demonstrated UDP packet crafting, transmission, and packet sniffing using Scapy.
+
+## Conclusion
+This lab provided practical experience in network packet manipulation, packet transmission, and traffic analysis using Python Scapy.
+
