@@ -1,46 +1,467 @@
-# Lab Report 03: Sniffing and Spoofing Using Scapy
+# LAB REPORT 03
+# Sniffing and Spoofing Using Scapy
 
-## Course Information
-- **Course Code:** CySE 227/228
-- **Course Title:** Network and Internet Security
-- **Lab Number:** 03
-- **Lab Title:** Sniffing and Spoofing Using Scapy
+**Course Code:** CySE 227/228  
+**Course Title:** Network and Internet Security  
+**Lab Number:** 03  
+**Lab Topic:** Sniffing and Spoofing Using Scapy
 
-## Objective
+---
+
+## 1. Objective
+
 The objective of this lab is to understand packet crafting, packet sending, and packet sniffing using the Scapy library in Python.
 
-In this experiment, we create an IP/UDP packet, send it from one machine to another, and capture the incoming packet using Scapy.
+In this experiment, we manually create an IP/UDP packet, send it from one machine to another, and capture the incoming packet using Scapy. We also learn how to inspect packet layers and extract source IP addresses, port numbers, and payload data.
 
-## Tools and Technologies
+## 2. Theory
+
+Scapy is a powerful Python library used for network packet manipulation. It allows users to create, modify, send, and capture network packets.
+
+### Important Scapy Functions
+
+- **IP():** Creates the IP layer.
+- **UDP():** Creates the UDP transport layer.
+- **Layer Stacking (/):** Combines multiple packet layers.
+- **ls():** Displays packet fields.
+- **send():** Sends packets at Layer 3.
+- **sniff():** Captures live network packets.
+- **haslayer():** Checks whether a packet contains a specific layer.
+- **prn:** Defines a callback function for processing captured packets.
+- **iface:** Specifies the network interface.
+
+## 3. Lab Environment
+
+The experiment uses two virtual machines.
+
+| Machine | Role | Example IP Address |
+|---|---|---|
+| Machine A | Sender | 192.168.128.101 |
+| Machine B | Receiver | 192.168.128.103 |
+
+### Required Tools
+
 - Kali Linux
 - Python 3
-- Scapy
+- Scapy Library
 - VirtualBox
 - UDP Protocol
 - tcpdump
 
-## Lab Tasks
-1. Installing and configuring Scapy.
-2. Creating a UDP packet using Python.
-3. Sending packets using the Scapy `send()` function.
-4. Capturing network packets using the `sniff()` function.
-5. Extracting source IP, source port, and payload data.
-6. Verifying packet transmission using tcpdump.
+**Note:** Both machines must be connected to the same isolated Host-only network.
 
-## Files Included
-- `Lab_Report_03_Sniffing_and_Spoofing.pdf` – Complete lab report.
-- `sendDataScapy.py` – Sender-side Python script.
-- `receiveDataScapy.py` – Receiver-side Python script.
+## 4. Network Configuration
 
-## Expected Output
-```text
-sender: 192.168.56.101, Port: 53
-Data: b'welcome'
+First, check the IP addresses of both machines.
+
+### Command 1: Check IP Address
+
+```bash
+ip addr
 ```
 
-## Result
-Successfully demonstrated UDP packet crafting, transmission, and packet sniffing using Scapy.
+Or:
 
-## Conclusion
-This lab provided practical experience in network packet manipulation, packet transmission, and traffic analysis using Python Scapy.
+```bash
+ip -br addr
+```
 
+### Command 2: Check Network Interface
+
+```bash
+ip link show
+```
+
+### Command 3: Test Connectivity
+
+Run this command from Machine A:
+
+```bash
+ping -c 4 192.168.128.103
+```
+
+If the connection is successful, Machine A can communicate with Machine B.
+
+### Command 4: Find Receiver MAC Address
+
+Run this command on Machine B:
+
+```bash
+ip link show enp0s8
+```
+
+Note the MAC address shown after `link/ether`.
+
+## 5. Installing Scapy
+
+Run the following commands on both machines.
+
+### Command 1
+
+```bash
+sudo apt update
+```
+
+### Command 2
+
+```bash
+sudo apt install python3-scapy -y
+```
+
+### Command 3: Verify Scapy Installation
+
+```bash
+python3 -c "import scapy.all; print('Scapy Installed Successfully')"
+```
+
+Expected Output:
+
+```text
+Scapy Installed Successfully
+```
+
+## 6. Sender Program: sendDataScapy.py
+
+Machine A is used as the sender machine.
+
+### Step 1: Create a Working Directory
+
+```bash
+mkdir -p ~/scapy_lab
+```
+
+### Step 2: Enter the Directory
+
+```bash
+cd ~/scapy_lab
+```
+
+### Step 3: Create the Python File
+
+```bash
+nano sendDataScapy.py
+```
+
+### Step 4: Write the Following Python Code
+
+```python
+#!/usr/bin/env python3
+
+from scapy.all import IP, UDP, send, ls
+
+DEST_IP = "192.168.128.103"
+DEST_PORT = 9090
+
+data = b'welcome Aparna'
+
+# Create IP, UDP and Payload layers
+pkt = IP(dst=DEST_IP) / UDP(dport=DEST_PORT) / data
+
+# Display packet information
+ls(pkt)
+
+# Send the packet at Layer 3
+send(pkt, iface="enp0s8")
+```
+
+### Step 5: Save the File
+
+- Press `Ctrl + O`
+- Press `Enter`
+- Press `Ctrl + X`
+
+### Step 6: Verify the Code
+
+```bash
+cat sendDataScapy.py
+```
+
+### Explanation of Sender Code
+
+1. `IP(dst=DEST_IP)` creates the IP layer with the destination IP address.
+2. `UDP(dport=DEST_PORT)` creates the UDP layer with destination port 9090.
+3. `data = b'welcome'` defines the payload.
+4. The `/` operator combines IP, UDP, and payload layers.
+5. `ls(pkt)` displays all packet fields.
+6. `send(pkt, iface='enp0s8')` transmits the packet through the specified interface.
+
+**Note:** Replace the example destination IP and interface name with your actual receiver IP and network interface.
+
+## 7. Receiver Program: receiveDataScapy.py
+
+Machine B is used as the receiver machine.
+
+### Step 1: Create a Working Directory
+
+```bash
+mkdir -p ~/scapy_lab
+```
+
+### Step 2: Enter the Directory
+
+```bash
+cd ~/scapy_lab
+```
+
+### Step 3: Create the Python File
+
+```bash
+nano receiveDataScapy.py
+```
+
+### Step 4: Write the Following Python Code
+
+```python
+#!/usr/bin/env python3
+
+from scapy.all import *
+
+# Target Machine B's actual MAC address
+tm_MAC = '08:00:27:56:55:60'
+
+def process_packet(pkt):
+
+    # Ignore frames not addressed to Machine B or broadcast
+    if pkt.haslayer(Ether) and pkt[Ether].dst.lower() != tm_MAC.lower() and pkt[Ether].dst != 'ff:ff:ff:ff:ff:ff':
+        return
+
+    # Verify IP and UDP layers
+    if pkt.haslayer(IP) and pkt.haslayer(UDP):
+
+        ip_src = pkt[IP].src
+        port_src = pkt[UDP].sport
+
+        # Extract payload data
+        if pkt.haslayer(Raw):
+            data = pkt[Raw].load
+        else:
+            data = bytes(pkt[UDP].payload)
+
+        print("sender: {}, Port: {}".format(ip_src, port_src))
+        print("Data: {}".format(data))
+
+
+# Capture incoming UDP packets on port 9090
+sniff(
+    iface="enp0s8",
+    filter="udp port 9090",
+    prn=process_packet,
+    store=0
+)
+```
+
+### Step 5: Save the File
+
+- Press `Ctrl + O`
+- Press `Enter`
+- Press `Ctrl + X`
+
+### Step 6: Verify the Code
+
+```bash
+cat receiveDataScapy.py
+```
+
+### Step 7: Check Python Syntax
+
+```bash
+python3 -m py_compile receiveDataScapy.py
+```
+
+If no error appears, the Python syntax is correct.
+
+### Explanation of Receiver Code
+
+1. `tm_MAC` stores the actual MAC address of Machine B.
+2. `process_packet(pkt)` processes every captured packet.
+3. `pkt.haslayer(Ether)` checks the Ethernet layer.
+4. `pkt[Ether].dst` checks the destination MAC address.
+5. `pkt.haslayer(IP)` verifies the IP layer.
+6. `pkt.haslayer(UDP)` verifies the UDP layer.
+7. `pkt[IP].src` extracts the sender's IP address.
+8. `pkt[UDP].sport` extracts the sender's source port.
+9. `pkt[Raw].load` extracts the payload data.
+10. `sniff()` captures network packets.
+11. `filter="udp port 9090"` captures UDP traffic involving port 9090.
+12. `prn=process_packet` calls the processing function.
+13. `store=0` prevents captured packets from being stored in memory.
+
+**Note:** Replace the example MAC address and interface name with the actual values from Machine B.
+
+## 8. Execution Steps
+
+### Step 1: Start the Receiver
+
+First, go to Machine B.
+
+Run:
+
+```bash
+cd ~/scapy_lab
+```
+
+Then execute:
+
+```bash
+sudo python3 receiveDataScapy.py
+```
+
+The receiver starts listening for incoming UDP packets on port 9090.
+
+Keep this terminal running.
+
+### Step 2: Run the Sender
+
+Now go to Machine A.
+
+Run:
+
+```bash
+cd ~/scapy_lab
+```
+
+Execute the sender program:
+
+```bash
+sudo python3 sendDataScapy.py
+```
+
+The sender creates an IP/UDP packet and transmits it to Machine B.
+
+### Step 3: Observe the Receiver Output
+
+Return to Machine B.
+
+Expected Output:
+
+```text
+sender: 192.168.128.101, Port: 53
+Data: b'welcome Aparna'
+```
+
+The source port may vary depending on the system. Record the actual port shown during execution.
+
+## 9. Helper Commands
+
+The following commands are used for additional network verification.
+
+### Netcat UDP Listener
+
+```bash
+nc -ul 9090
+```
+
+### Capture ARP Traffic on All Interfaces
+
+```bash
+sudo tcpdump -i any arp -n
+```
+
+### Capture ARP Traffic on a Specific Interface
+
+```bash
+sudo tcpdump -i enp0s8 arp -n
+```
+
+### Inspect IP Layer
+
+```bash
+python3 -c "from scapy.all import *; ls(IP)"
+```
+
+### Inspect UDP Layer
+
+```bash
+python3 -c "from scapy.all import *; ls(UDP)"
+```
+
+### Inspect Packet Fields
+
+```python
+ls(pkt)
+```
+
+### Check IP Layer
+
+```python
+pkt.haslayer(IP)
+```
+
+### Get Help About Send Function
+
+```python
+help(send)
+```
+
+## 10. Packet Verification Using tcpdump
+
+To independently verify the UDP packet, run the following command on Machine B:
+
+```bash
+sudo tcpdump -i enp0s8 udp port 9090 -n
+```
+
+Then execute the sender program again on Machine A:
+
+```bash
+sudo python3 sendDataScapy.py
+```
+
+tcpdump should display the incoming UDP traffic.
+
+This confirms that the UDP packet was transmitted through the network.
+
+Press `Ctrl + C` to stop tcpdump.
+
+## 11. Output and Observation
+
+The sender successfully creates an IP/UDP packet containing the payload `welcome`.
+
+The packet is transmitted to the receiver machine through the selected network interface.
+
+The receiver captures the packet and extracts:
+
+- Sender IP Address
+- Sender Source Port
+- Payload Data
+
+### Expected Sender Output
+
+```text
+src      : 192.168.128.101
+dst      : 192.168.128.103
+dport    : 9090
+load     : b'welcome Aparna'
+
+Sent 1 packets.
+```
+
+### Expected Receiver Output
+
+```text
+sender: 192.168.128.101, Port: 53
+Data: b'welcome Aparna'
+```
+
+### Observation
+
+The receiver successfully identifies the sender's IP address and extracts the payload from the captured UDP packet.
+
+## 12. Result
+
+The experiment successfully demonstrated UDP packet crafting, transmission, and packet sniffing using the Scapy library in Python.
+
+The receiver captured the transmitted packet and displayed the expected payload data.
+
+## 13. Conclusion
+
+This lab demonstrated packet crafting and sniffing using the Scapy library.
+
+We learned how to create IP and UDP packet layers, combine them using the `/` operator, and transmit packets using the `send()` function.
+
+We also learned how to capture live network traffic using the `sniff()` function and extract information such as source IP address, source port, and payload data.
+
+This experiment provided practical knowledge of network packet manipulation and traffic analysis. These concepts are fundamental to understanding advanced network security topics.
+
+
+**Note:** This experiment demonstrates packet crafting and sniffing. It does not implement a complete ARP spoofing or Man-in-the-Middle attack. All packet capture and testing should be performed in an authorized lab environment.
